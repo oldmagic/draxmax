@@ -16,3 +16,6 @@ release/
 MODERN_TORRENT_CLIENT_PROJECT_PLAN.md
 download_rules.json
 feeds.json
+
+# Local maintenance/security playbook (never commit)
+MAINTENANCE_PLAYBOOK.md

@@ -73,7 +73,7 @@ index 212f038d9ef74198ff063841351e6d141423ffe6..8823c40f39008f84ba9f8ab87ff2909f
    const peer = new Peer(conn.id, 'webrtc', 0)
    peer.conn = conn
 diff --git a/lib/torrent.js b/lib/torrent.js
-index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7addd54df9911e19176f2b1c21376b45d94a1620 100644
+index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7dbc0a34fce4b3b1b8d43564d534dd650db0c8f7 100644
 --- a/lib/torrent.js
 +++ b/lib/torrent.js
 @@ -34,6 +34,7 @@ import RarityMap from './rarity-map.js'
@@ -97,7 +97,21 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7addd54df9911e19176f2b1c21376b45
      this.maxWebConns = opts.maxWebConns || 4
  
      this._rechokeNumSlots = (opts.uploads === false || opts.uploads === 0)
-@@ -944,6 +951,16 @@ export default class Torrent extends EventEmitter {
+@@ -692,8 +699,12 @@ export default class Torrent extends EventEmitter {
+    */
+   getFileModtimes (cb) {
+     const ret = []
++    const root = path.resolve(this.path)
+     parallelLimit(this.files.map((file, index) => cb => {
+-      const filePath = this.addUID ? path.join(this.name + ' - ' + this.infoHash.slice(0, 8)) : path.join(this.path, file.path)
++      const filePath = path.resolve(this.addUID ? path.join(this.name + ' - ' + this.infoHash.slice(0, 8)) : path.join(this.path, file.path))
++      // CVE-2026-124582: never touch a path outside the torrent's folder; report it as missing,
++      // which makes the caller re-verify pieces instead of trusting the files.
++      if (filePath !== root && !filePath.startsWith(root + path.sep)) return cb(null)
+       fs.stat(filePath, (err, stat) => {
+         if (err && err.code !== 'ENOENT') return cb(err)
+         ret[index] = stat && stat.mtime.getTime()
+@@ -944,6 +955,16 @@ export default class Torrent extends EventEmitter {
      })
    }
  
@@ -114,7 +128,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7addd54df9911e19176f2b1c21376b45
    destroy (opts, cb) {
      if (typeof opts === 'function') return this.destroy(null, opts)
  
-@@ -1652,8 +1669,35 @@ export default class Torrent extends EventEmitter {
+@@ -1652,8 +1673,35 @@ export default class Torrent extends EventEmitter {
        return false
      }
  
@@ -152,7 +166,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7addd54df9911e19176f2b1c21376b45
      }
  
      // TODO: Do we need both validateWire and trySelectWire?
-@@ -1670,7 +1714,7 @@ export default class Torrent extends EventEmitter {
+@@ -1670,7 +1718,7 @@ export default class Torrent extends EventEmitter {
            const len = end - start + 1
            const tried = {}
            let tries = 0
@@ -161,7 +175,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7addd54df9911e19176f2b1c21376b45
  
            while (tries < len) {
              piece = self._rarityMap.getRarestPiece(filter)
-@@ -1743,7 +1787,12 @@ export default class Torrent extends EventEmitter {
+@@ -1743,7 +1791,12 @@ export default class Torrent extends EventEmitter {
            const len = end - start + 1
            const tried = {}
            let tries = 0
@@ -175,7 +189,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7addd54df9911e19176f2b1c21376b45
  
            while (tries < len) {
              piece = self._rarityMap.getRarestPiece(filter)
-@@ -2126,6 +2175,9 @@ export default class Torrent extends EventEmitter {
+@@ -2126,6 +2179,9 @@ export default class Torrent extends EventEmitter {
      }
  
      const conn = peer.conn
@@ -185,7 +199,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7addd54df9911e19176f2b1c21376b45
  
      this._numPending += 1
      const donePending = once(() => { this._numPending -= 1 })
-@@ -2230,3 +2282,10 @@ function randomInt (high) {
+@@ -2230,3 +2286,10 @@ function randomInt (high) {
  }
  
  function noop () {}

@@ -3,7 +3,7 @@
 # ---- Build: install, build Web UI + server bundle, prune to production deps ----
 # Base images are pinned by digest so a rebuild can't silently pick up a different image;
 # Dependabot proposes the updates (.github/dependabot.yml).
-FROM node:24-bookworm@sha256:3d27e5c11e5786e309ec3e03f93ae536eb36e6e5eb3714d5eb3300a36157add0 AS build
+FROM node:24-bookworm@sha256:49f7adaf9f1574bc45c20ea317139b39a59d7e758d0e93745e112fd85cb42623 AS build
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH CI=true
 RUN corepack enable
 WORKDIR /src
@@ -32,7 +32,7 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
  && cp -r apps/web/dist /out/web
 
 # ---- Runtime ----
-FROM node:24-bookworm-slim@sha256:d6aa754f16b3197301076f047b5def2f02ea1dbbc2ca920407d46d7ec7f87b20
+FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
 # Pick up Debian security fixes released since the base image was built.
 RUN apt-get update \
  && apt-get -y upgrade --no-install-recommends \

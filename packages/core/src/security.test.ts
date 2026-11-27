@@ -2,6 +2,9 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { gzipSync } from 'node:zlib';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fetchBytes, isPrivateAddress } from './net/http.ts';
 import { parseRelease } from './media/parse-title.ts';
 import { isUnsafeTorrentPath, parseTorrentFile } from './torrent/sources.ts';
@@ -103,6 +106,33 @@ describe('torrent path traversal', () => {
     await expect(
       parseTorrentFile(makeTorrentFile('ok', [{ path: ['..\\..\\..\\evil.exe'], length: 1 }])),
     ).rejects.toThrow(/outside its folder/);
+  });
+
+  it('never stats files outside the torrent folder (CVE-2026-124582, patches/webtorrent)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'draxmax-modtimes-'));
+    try {
+      await mkdir(join(dir, 'save'));
+      await writeFile(join(dir, 'save', 'inside.bin'), 'x');
+      await writeFile(join(dir, 'outside.bin'), 'x');
+      const spec = 'webtorrent/lib/torrent.js';
+      type ModtimesFn = (this: unknown, cb: (err: Error | null, times: unknown[]) => void) => void;
+      const { default: Torrent } = (await import(spec)) as {
+        default: { prototype: { getFileModtimes: ModtimesFn } };
+      };
+      const fake = {
+        path: join(dir, 'save'),
+        addUID: false,
+        files: [{ path: 'inside.bin' }, { path: '../outside.bin' }],
+        _debug() {},
+      };
+      const times = await new Promise<unknown[]>((resolve, reject) =>
+        Torrent.prototype.getFileModtimes.call(fake, (err, t) => (err ? reject(err) : resolve(t))),
+      );
+      expect(typeof times[0]).toBe('number');
+      expect(times[1]).toBeUndefined();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 
