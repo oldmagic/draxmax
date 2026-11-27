@@ -94,13 +94,13 @@ export function parseHeaders(input: string): Record<string, string> {
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)) {
-    const m = /^([A-Za-z0-9-]{1,64})\s*:\s*(.*)$/.exec(line);
+    const m = /^([A-Za-z0-9-]{1,64})[ \t]*:(.*)$/.exec(line);
     if (!m) throw new CoreError('invalid_input', `Not a header line: "${line.slice(0, 40)}"`);
     if (FORBIDDEN_HEADERS.has(m[1]!.toLowerCase()))
       throw new CoreError('invalid_input', `The ${m[1]} header can't be set here`);
     if (/[\r\n]/.test(m[2]!))
       throw new CoreError('invalid_input', 'Header values must be one line');
-    out[m[1]!] = m[2]!;
+    out[m[1]!] = m[2]!.trimStart();
   }
   return out;
 }
@@ -285,7 +285,7 @@ export class SiteService {
     // Templates may only point at the site's own hosts, so credentials can't leak elsewhere.
     for (const t of [...v.searchUrls, v.infoUrl, v.downloadUrl].filter(Boolean)) {
       if (/^[a-z][a-z0-9+.-]*:/i.test(t)) {
-        const h = hostOf(t.replace(/\{[^}]+\}/g, 'x'));
+        const h = hostOf(t.replace(/\{[^{}]+\}/g, 'x'));
         if (!/^https?:/i.test(t) || !hosts.has(h))
           throw new CoreError('invalid_input', `${t.slice(0, 60)} is not on this site's URLs`);
       }

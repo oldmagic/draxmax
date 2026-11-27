@@ -96,6 +96,16 @@ export function parseDccAccept(args: string): { port: number; position: number }
   return { port, position };
 }
 
+/** Strips leading and trailing dots and whitespace (a loop, so long runs can't cause backtracking). */
+function trimDotsAndSpace(s: string): string {
+  const strip = (c: string | undefined) => c === '.' || (c !== undefined && /\s/.test(c));
+  let start = 0;
+  let end = s.length;
+  while (start < end && strip(s[start])) start++;
+  while (end > start && strip(s[end - 1])) end--;
+  return s.slice(start, end);
+}
+
 /** Windows reserves these as file names on every drive. */
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
 
@@ -105,10 +115,7 @@ const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i;
  */
 export function safeFilename(raw: string, fallback: string): string {
   let name = raw.split(/[/\\]/).at(-1) ?? '';
-  name = name
-    .replace(/[\x00-\x1f\x7f<>:"|?*]/g, '_')
-    .replace(/^[.\s]+|[.\s]+$/g, '')
-    .replace(/\s+/g, ' ');
+  name = trimDotsAndSpace(name.replace(/[\x00-\x1f\x7f<>:"|?*]/g, '_')).replace(/\s+/g, ' ');
   if (RESERVED.test(name)) name = `_${name}`;
   while (Buffer.byteLength(name) > 200) {
     const dot = name.lastIndexOf('.');

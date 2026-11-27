@@ -1,5 +1,5 @@
 /* eslint-disable no-control-regex -- IRC is built on control characters (CTCP \x01, mIRC colour codes). */
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, rmSync, statSync, statfsSync } from 'node:fs';
 import { extname, join } from 'node:path';
 import { APP_NAME, APP_VERSION, type XdccStatus, type XdccTransferDTO } from '@draxmax/shared';
@@ -385,11 +385,10 @@ export class XdccService {
     const fixed = this.deps.settings().xdccNick;
     if (fixed) return fixed;
     // Random and anonymous: nothing that identifies the install.
-    const letters = 'abcdefghijklmnopqrstuvwxyz';
-    const bytes = randomBytes(7);
-    return (
-      letters[bytes[0]! % 26]! + [...bytes.subarray(1)].map((b) => (b % 36).toString(36)).join('')
-    );
+    // randomInt avoids the modulo bias of reducing random bytes with `%`.
+    let nick = String.fromCharCode(97 + randomInt(26));
+    for (let i = 0; i < 6; i++) nick += randomInt(36).toString(36);
+    return nick;
   }
 
   /** One connect → ask → receive attempt. Resolves when the file is complete. */
