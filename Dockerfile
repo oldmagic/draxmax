@@ -33,10 +33,16 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 
 # ---- Runtime ----
 FROM node:24-bookworm-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530
-# Pick up Debian security fixes released since the base image was built.
+# Pick up Debian security fixes released since the base image was built. The runtime only
+# runs `node`, so drop the bundled package managers (npm/npx, corepack, yarn) and their
+# vendored dependencies (e.g. npm's tar): code nothing here uses, gone from the container's
+# filesystem. (They stay in the base layer, so the image download is not smaller.)
 RUN apt-get update \
  && apt-get -y upgrade --no-install-recommends \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=8895 \
