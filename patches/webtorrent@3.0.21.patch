@@ -73,7 +73,7 @@ index 212f038d9ef74198ff063841351e6d141423ffe6..8823c40f39008f84ba9f8ab87ff2909f
    const peer = new Peer(conn.id, 'webrtc', 0)
    peer.conn = conn
 diff --git a/lib/torrent.js b/lib/torrent.js
-index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7dbc0a34fce4b3b1b8d43564d534dd650db0c8f7 100644
+index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..620ab5893442dc9191276187f9ac442e2b206567 100644
 --- a/lib/torrent.js
 +++ b/lib/torrent.js
 @@ -34,6 +34,7 @@ import RarityMap from './rarity-map.js'
@@ -128,7 +128,16 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7dbc0a34fce4b3b1b8d43564d534dd65
    destroy (opts, cb) {
      if (typeof opts === 'function') return this.destroy(null, opts)
  
-@@ -1652,8 +1673,35 @@ export default class Torrent extends EventEmitter {
+@@ -1485,6 +1506,8 @@ export default class Torrent extends EventEmitter {
+         return wire.destroy()
+       }
+       if (this.pieces[index]) return
++      // A peer can still send a request while the torrent is being destroyed (store is null)
++      if (!this.store) return cb(new Error('torrent is destroyed'))
+       this.store.get(index, { offset, length }, cb)
+     })
+ 
+@@ -1652,8 +1675,35 @@ export default class Torrent extends EventEmitter {
        return false
      }
  
@@ -166,7 +175,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7dbc0a34fce4b3b1b8d43564d534dd65
      }
  
      // TODO: Do we need both validateWire and trySelectWire?
-@@ -1670,7 +1718,7 @@ export default class Torrent extends EventEmitter {
+@@ -1670,7 +1720,7 @@ export default class Torrent extends EventEmitter {
            const len = end - start + 1
            const tried = {}
            let tries = 0
@@ -175,7 +184,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7dbc0a34fce4b3b1b8d43564d534dd65
  
            while (tries < len) {
              piece = self._rarityMap.getRarestPiece(filter)
-@@ -1743,7 +1791,12 @@ export default class Torrent extends EventEmitter {
+@@ -1743,7 +1793,12 @@ export default class Torrent extends EventEmitter {
            const len = end - start + 1
            const tried = {}
            let tries = 0
@@ -189,7 +198,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7dbc0a34fce4b3b1b8d43564d534dd65
  
            while (tries < len) {
              piece = self._rarityMap.getRarestPiece(filter)
-@@ -2126,6 +2179,9 @@ export default class Torrent extends EventEmitter {
+@@ -2126,6 +2181,9 @@ export default class Torrent extends EventEmitter {
      }
  
      const conn = peer.conn
@@ -199,7 +208,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..7dbc0a34fce4b3b1b8d43564d534dd65
  
      this._numPending += 1
      const donePending = once(() => { this._numPending -= 1 })
-@@ -2230,3 +2286,10 @@ function randomInt (high) {
+@@ -2230,3 +2288,10 @@ function randomInt (high) {
  }
  
  function noop () {}

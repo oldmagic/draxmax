@@ -65,6 +65,20 @@ function decodedPath(url: string): string {
   }
 }
 
+/**
+ * Whether the browser sees this page's origin as "potentially trustworthy": https (direct or
+ * behind a proxy that says so) or a loopback host. Security headers such as COOP only apply there.
+ */
+export function isTrustworthyOrigin(req: {
+  protocol: string;
+  hostname: string;
+  headers: Record<string, string | string[] | undefined>;
+}): boolean {
+  if (req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https') return true;
+  const host = req.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host.endsWith('.localhost') || host === '::1' || host.startsWith('127.');
+}
+
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /** Endpoints reachable without authorization. */
@@ -204,12 +218,14 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
     );
   });
 
-  app.addHook('onSend', async (_req, reply, payload) => {
+  app.addHook('onSend', async (req, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
     // Other sites can't embed or read our responses (e.g. API JSON as a <script>).
     reply.header('cross-origin-resource-policy', 'same-origin');
-    reply.header('cross-origin-opener-policy', 'same-origin');
+    // Browsers ignore COOP on untrustworthy origins (plain http on a LAN IP) and log a console
+    // warning for every page load, so only send it where it takes effect.
+    if (isTrustworthyOrigin(req)) reply.header('cross-origin-opener-policy', 'same-origin');
     reply.header('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     const type = String(reply.getHeader('content-type') ?? '');
     if (type.startsWith('text/html')) {

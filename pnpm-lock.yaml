@@ -11,6 +11,9 @@ overrides:
   minimatch@>=9.0.0 <11.0.1: ^11.0.4
 
 patchedDependencies:
+  '@silentbot1/nat-api@0.4.9':
+    hash: 61eb9ec47dd550470d6811160204af2a8fc29a2cf5a3797d9ee0e5357dd8c348
+    path: patches/@silentbot1__nat-api@0.4.9.patch
   bittorrent-protocol@5.0.9:
     hash: e070adcb23b806fbde2dc5b7c128605c59009601c55a2d062024517dcd6a41f7
     path: patches/bittorrent-protocol@5.0.9.patch
@@ -18,7 +21,7 @@ patchedDependencies:
     hash: 74d0a468d871c281c241dc67f5de5a1c29990398a1d0e2cd5568547070310e59
     path: patches/bittorrent-tracker@11.2.3.patch
   webtorrent@3.0.21:
-    hash: 7600f330e953d0e9b78ae10bb35680692445d178cd7c5cae3189d4ff73b2089e
+    hash: 5e5a1b257be171bfd5e3ef7a4daa71fd5909a3bb1412ca3058d2d0b837d93a76
     path: patches/webtorrent@3.0.21.patch
 
 importers:
@@ -102,7 +105,7 @@ importers:
         version: 3.13.0
       webtorrent:
         specifier: ^3.0.21
-        version: 3.0.21(patch_hash=7600f330e953d0e9b78ae10bb35680692445d178cd7c5cae3189d4ff73b2089e)(bare-buffer@3.7.2)(bare-url@2.5.7)
+        version: 3.0.21(patch_hash=5e5a1b257be171bfd5e3ef7a4daa71fd5909a3bb1412ca3058d2d0b837d93a76)(bare-buffer@3.7.2)(bare-url@2.5.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -151,7 +154,7 @@ importers:
         version: 3.13.0
       webtorrent:
         specifier: ^3.0.21
-        version: 3.0.21(patch_hash=7600f330e953d0e9b78ae10bb35680692445d178cd7c5cae3189d4ff73b2089e)(bare-buffer@3.7.2)(bare-url@2.5.7)
+        version: 3.0.21(patch_hash=5e5a1b257be171bfd5e3ef7a4daa71fd5909a3bb1412ca3058d2d0b837d93a76)(bare-buffer@3.7.2)(bare-url@2.5.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -255,7 +258,7 @@ importers:
         version: 3.13.0
       webtorrent:
         specifier: ^3.0.21
-        version: 3.0.21(patch_hash=7600f330e953d0e9b78ae10bb35680692445d178cd7c5cae3189d4ff73b2089e)(bare-buffer@3.7.2)(bare-url@2.5.7)
+        version: 3.0.21(patch_hash=5e5a1b257be171bfd5e3ef7a4daa71fd5909a3bb1412ca3058d2d0b837d93a76)(bare-buffer@3.7.2)(bare-url@2.5.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -4679,7 +4682,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@silentbot1/nat-api@0.4.9':
+  '@silentbot1/nat-api@0.4.9(patch_hash=61eb9ec47dd550470d6811160204af2a8fc29a2cf5a3797d9ee0e5357dd8c348)':
     dependencies:
       chrome-dgram: 3.0.6
       cross-fetch-ponyfill: 1.0.3
@@ -7321,9 +7324,9 @@ snapshots:
     dependencies:
       node-datachannel: 0.32.3
 
-  webtorrent@3.0.21(patch_hash=7600f330e953d0e9b78ae10bb35680692445d178cd7c5cae3189d4ff73b2089e)(bare-buffer@3.7.2)(bare-url@2.5.7):
+  webtorrent@3.0.21(patch_hash=5e5a1b257be171bfd5e3ef7a4daa71fd5909a3bb1412ca3058d2d0b837d93a76)(bare-buffer@3.7.2)(bare-url@2.5.7):
     dependencies:
-      '@silentbot1/nat-api': 0.4.9
+      '@silentbot1/nat-api': 0.4.9(patch_hash=61eb9ec47dd550470d6811160204af2a8fc29a2cf5a3797d9ee0e5357dd8c348)
       '@thaunknown/simple-peer': 10.1.2
       '@webtorrent/http-node': 1.3.0
       addr-to-ip-port: 2.0.0

@@ -10,22 +10,14 @@ onlyBuiltDependencies:
   - utf-8-validate
   - node-datachannel
 
+overrides:
+  bittorrent-tracker>ip: '-'
+  glob@>=9.0.0 <14.0.2: ^14.0.3
+  global-agent@3: ^4.1.3
+  minimatch@>=9.0.0 <11.0.1: ^11.0.4
+
 patchedDependencies:
+  '@silentbot1/nat-api@0.4.9': patches/@silentbot1__nat-api@0.4.9.patch
   bittorrent-protocol@5.0.9: patches/bittorrent-protocol@5.0.9.patch
   bittorrent-tracker@11.2.3: patches/bittorrent-tracker@11.2.3.patch
   webtorrent@3.0.21: patches/webtorrent@3.0.21.patch
-
-overrides:
-  # `ip` has an unfixed SSRF advisory (GHSA-2p57-rm9w-gvfp). bittorrent-tracker only uses it
-  # in its tracker server for one IPv4 conversion, which the patch above inlines.
-  bittorrent-tracker>ip: '-'
-  # global-agent 3 pulls roarr → sprintf-js (unfixed DoS, GHSA-hp3w-g68c-fv3c). 4.x drops
-  # both and keeps the bootstrap() API @electron/get calls (only when a proxy is configured).
-  global-agent@3: ^4.1.3
-  # glob ≤14.0.1 keeps walking after an abort (GHSA-3g3m-2fjr-6pw4); @fastify/static still
-  # asks for ^13. glob 7 (electron-builder, build time only) predates the affected code.
-  glob@>=9.0.0 <14.0.2: ^14.0.3
-  # minimatch <11.0.1 can be made to do quadratic work on a crafted pattern (GHSA-g3hv-75wg-m249).
-  # 9.x and 10.x share 11's API. 3.x and 5.x (electron-builder, build time only) have no
-  # optimizationLevel code, so are not affected, and 11 would break their callers.
-  minimatch@>=9.0.0 <11.0.1: ^11.0.4

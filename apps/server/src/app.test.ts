@@ -748,6 +748,15 @@ describe('security', () => {
     const res = await app.inject('/api/health');
     expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
+    // COOP only where browsers honour it: loopback or https, not plain http on a LAN IP.
+    const coop = async (headers: Record<string, string>) =>
+      (await app.inject({ url: '/api/health', headers })).headers['cross-origin-opener-policy'];
+    expect(await coop({ host: 'localhost:8895' })).toBe('same-origin');
+    expect(await coop({ host: '127.0.0.1:8895' })).toBe('same-origin');
+    expect(await coop({ host: '192.168.1.3:8895', 'x-forwarded-proto': 'https' })).toBe(
+      'same-origin',
+    );
+    expect(await coop({ host: '192.168.1.3:8895' })).toBeUndefined();
   });
 
   it('needs the current password to change the login, and removes it only locally', async () => {

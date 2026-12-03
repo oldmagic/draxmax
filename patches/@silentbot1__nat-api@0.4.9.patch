@@ -1,0 +1,49 @@
+diff --git a/index.js b/index.js
+index ece05cbe3e58d68be1dcdced296c88b3c9bf2e06..16d95caae34a76f66e569a5ef960c6ef51cb5fb7 100644
+--- a/index.js
++++ b/index.js
+@@ -330,10 +330,15 @@ export default class NatAPI {
+     }
+ 
+     if (this.autoUpdate) {
+-      this._upnpIntervals[opts.publicPort + ':' + opts.privatePort + '-' + opts.protocol] = setInterval(
+-        () => this._upnpMap(opts),
++      // Each refresh re-enters _upnpMap: replace the timer instead of adding one, or the number
++      // of timers (and SSDP searches) doubles on every refresh.
++      const key = opts.publicPort + ':' + opts.privatePort + '-' + opts.protocol
++      clearInterval(this._upnpIntervals[key])
++      this._upnpIntervals[key] = setInterval(
++        () => { this._upnpMap(opts).catch(() => {}) },
+         this._timeout
+-      ).unref?.()
++      )
++      this._upnpIntervals[key].unref?.()
+     }
+ 
+     debug('Port %d:%d for protocol %s mapped on router using UPnP', opts.publicPort, opts.privatePort, opts.protocol)
+@@ -383,18 +388,14 @@ export default class NatAPI {
+     }
+ 
+     if (this.autoUpdate) {
+-      this._pmpIntervals[
+-        opts.publicPort + ':' + opts.privatePort + '-' + opts.protocol
+-      ] = setInterval(
+-        async () => {
+-          try {
+-            await this._pmpMap.bind(this, opts)
+-          } catch (err) {
+-            // Handle any errors here
+-          }
+-        },
++      // Same as UPnP: replace the timer, and actually call the refresh (it was only bound).
++      const key = opts.publicPort + ':' + opts.privatePort + '-' + opts.protocol
++      clearInterval(this._pmpIntervals[key])
++      this._pmpIntervals[key] = setInterval(
++        () => { this._pmpMap(opts).catch(() => {}) },
+         this._timeout
+-      ).unref?.()
++      )
++      this._pmpIntervals[key].unref?.()
+     }
+ 
+     debug(
