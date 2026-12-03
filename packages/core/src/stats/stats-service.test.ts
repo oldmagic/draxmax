@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCore, type Core } from '../core.ts';
 import { FakeEngine } from '../testing/index.ts';
 
@@ -77,5 +77,20 @@ describe('StatsService', () => {
       downloaded: 1010,
       uploaded: 300,
     });
+  });
+
+  it('ticks still in flight at shutdown do not write to the closed database', async () => {
+    const t0 = Math.floor(Date.now() / 60_000) * 60_000 - 5 * 60_000;
+    // Hold the snapshots (the disk check) until shutdown has closed the db. When they resume,
+    // the first refills the minute buffer and the second, a minute later, would flush it.
+    const snap = await core.stats.snapshot();
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    vi.spyOn(core.stats, 'snapshot').mockImplementation(async () => (await held, snap));
+    const inFlight = [core.stats.tick(t0), core.stats.tick(t0 + 60_000)];
+    await core.shutdown();
+    release();
+    await expect(Promise.all(inFlight)).resolves.toEqual([snap, snap]);
+    boot();
   });
 });

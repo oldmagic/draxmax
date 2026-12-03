@@ -32,6 +32,7 @@ export class StatsService {
   private readonly live: StatsSample[] = [];
   private minuteAcc = { down: 0, up: 0, n: 0, start: 0 };
   private timer: NodeJS.Timeout | null = null;
+  private stopped = false;
   private readonly startedAt = new Date();
   private allTimeBase: AllTime;
   private disk: { at: number; value: StatsSnapshot['disk'] } = { at: 0, value: null };
@@ -50,6 +51,8 @@ export class StatsService {
 
   /** Persists totals; call on shutdown. */
   stop(): void {
+    if (this.stopped) return;
+    this.stopped = true;
     if (this.timer) clearInterval(this.timer);
     this.flushMinute(true);
     this.saveAllTime();
@@ -74,6 +77,8 @@ export class StatsService {
   /** Takes one sample; exposed for tests. */
   async tick(now = Date.now()): Promise<StatsSnapshot> {
     const snap = await this.snapshot(now);
+    // A tick that was waiting on the disk check when stop() ran must not touch the (closed) db.
+    if (this.stopped) return snap;
     this.live.push({ t: now, down: snap.downloadSpeed, up: snap.uploadSpeed });
     if (this.live.length > LIVE_POINTS) this.live.shift();
 
