@@ -57,6 +57,8 @@ export interface AddOptions {
   category?: string | undefined;
   tags?: string[] | undefined;
   sequential?: boolean | undefined;
+  /** Unpack its zip/rar files when it finishes. */
+  unpack?: boolean | undefined;
 }
 
 export interface TorrentPatch {
@@ -511,6 +513,7 @@ export class TorrentManager {
       category,
       tags: normalizeTags(opts.tags ?? []),
       sequential: opts.sequential ?? false,
+      unpack: opts.unpack ?? false,
       priority: lastPos + 1,
       filePriorities: [],
       files: [],
@@ -952,6 +955,7 @@ export class TorrentManager {
     if (record.completedAt) item.completedAt = new Date(record.completedAt);
     if (record.error) item.error = record.error;
     if (record.private) item.private = true;
+    if (record.unpack) item.unpack = true;
     return item;
   }
 

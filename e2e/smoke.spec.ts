@@ -211,10 +211,18 @@ test('RSS rule editor validates and saves rules', async ({ page }) => {
   await page.getByRole('textbox', { name: /Must contain/ }).fill('(unclosed');
   await expect(page.getByText(/Invalid regular expression/).first()).toBeVisible();
   await page.getByRole('textbox', { name: /Must contain/ }).fill('^Show\\.Name');
+  await expect(page.getByText('Unpacks file(s) to original folder')).toBeVisible();
+  await page.getByRole('switch', { name: 'Unpack' }).click();
   await page.getByRole('button', { name: 'Create rule' }).click();
   await expect(
     page.getByRole('list', { name: 'Download rules' }).getByText('E2E rule'),
   ).toBeVisible();
+  // The editor now shows the saved rule, not a blank form.
+  await expect(page.getByRole('textbox', { name: 'Rule name' })).toHaveValue('E2E rule');
+  await expect(page.getByRole('switch', { name: 'Unpack' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
 
   // Rules can be switched off straight from the list.
   const enable = page.getByRole('switch', { name: 'Enable E2E rule' });

@@ -572,6 +572,7 @@ const EMPTY_RULE: RuleInput = {
   tags: [],
   savePath: '',
   addPaused: false,
+  unpack: false,
 };
 
 function toInput(r: RuleDTO): RuleInput {
@@ -590,6 +591,7 @@ function toInput(r: RuleDTO): RuleInput {
     tags: r.tags,
     savePath: r.savePath ?? '',
     addPaused: r.addPaused,
+    unpack: r.unpack ?? false,
     missingMode: r.missingMode ?? 'default',
   };
 }
@@ -1110,6 +1112,8 @@ function RuleEditor({
       toast.success(rule ? 'Rule saved' : 'Rule created', {
         description: 'Existing articles were checked too.',
       });
+      // Put a new rule in the list right away: the editor opens it before the refetch is back.
+      if (!rule) qc.setQueryData<RuleDTO[]>(['rss', 'rules'], (old) => [...(old ?? []), saved]);
       void qc.invalidateQueries({ queryKey: ['rss'] });
       onSaved(saved);
     } catch (e) {
@@ -1287,6 +1291,12 @@ function RuleEditor({
           label="Add paused"
           checked={r.addPaused}
           onChange={(v) => set({ addPaused: v })}
+        />
+        <ToggleRow
+          label="Unpack"
+          hint="Unpacks file(s) to original folder"
+          checked={r.unpack ?? false}
+          onChange={(v) => set({ unpack: v })}
         />
         <Field
           label="Missing episodes"

@@ -76,6 +76,10 @@ export class WebhookNotifier {
         (t) => on('notifyOnError') && this.push(`Failed: ${t.name}`, t.error ?? 'Unknown error'),
       ),
       events.on(
+        'unpack:error',
+        (u) => on('notifyOnError') && this.push(`Could not unpack: ${u.name}`, u.error),
+      ),
+      events.on(
         'xdcc:done',
         (t) => on('notifyOnComplete') && this.push('XDCC download complete', t.filename),
       ),

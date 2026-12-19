@@ -284,6 +284,7 @@ export class RssService {
             tags: rule.tags,
             savePath: rule.savePath,
             paused: rule.addPaused,
+            unpack: rule.unpack,
           }
         : { origin: 'manual', originDetail: 'RSS article' },
       feedId,
@@ -463,6 +464,7 @@ export class RssService {
         tags: r.tags,
         savePath: r.savePath ?? '',
         addPaused: r.addPaused,
+        ...(r.unpack ? { unpack: true } : {}),
         ...(r.missingMode && r.missingMode !== 'default' ? { missingMode: r.missingMode } : {}),
       })),
     };
@@ -709,6 +711,7 @@ export class RssService {
           tags: rule.tags,
           savePath: rule.savePath,
           paused: rule.addPaused,
+          unpack: rule.unpack,
         },
         feedId,
         article.title,
@@ -804,6 +807,7 @@ function toRuleRow(input: RuleInput, existing: RuleRow | null): RuleRow {
     assignedFeedIds: input.assignedFeedIds,
     tags: input.tags,
     addPaused: input.addPaused,
+    unpack: input.unpack ?? false,
     missingMode: input.missingMode ?? 'default',
     lastMatchAt: existing?.lastMatchAt ?? null,
     createdAt: existing?.createdAt ?? new Date().toISOString(),

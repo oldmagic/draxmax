@@ -40,6 +40,8 @@ export interface TorrentItem {
   error?: string;
   /** Private torrent (BEP 27): no DHT/PEX, and public trackers are never added. */
   private?: boolean;
+  /** Its zip/rar files are unpacked when it finishes (set by the RSS rule that added it). */
+  unpack?: boolean;
 }
 
 export interface Tracker {
@@ -101,6 +103,8 @@ export interface DownloadRule {
   tags: string[];
   savePath?: string;
   addPaused: boolean;
+  /** Unpack zip/rar files into their own folder once the download finishes. */
+  unpack?: boolean;
   /**
    * Missing-episode search for this rule: follow the global setting, never search, fill
    * gaps after the first episode owned, or fetch the whole season from episode 1.

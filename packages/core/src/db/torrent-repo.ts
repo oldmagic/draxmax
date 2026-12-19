@@ -44,6 +44,8 @@ export interface TorrentRecord {
   /** Per-torrent rate limits in bytes/s (-1 = unlimited), on top of the global ones. */
   downloadLimit: number;
   uploadLimit: number;
+  /** Unpack its zip/rar files when it finishes. */
+  unpack: boolean;
 }
 
 interface Row {
@@ -74,6 +76,7 @@ interface Row {
   seed_exempt: number;
   download_limit: number;
   upload_limit: number;
+  unpack: number;
 }
 
 function fromRow(r: Row): TorrentRecord {
@@ -105,6 +108,7 @@ function fromRow(r: Row): TorrentRecord {
     seedExempt: r.seed_exempt === 1,
     downloadLimit: r.download_limit,
     uploadLimit: r.upload_limit,
+    unpack: r.unpack === 1,
   };
 }
 
@@ -137,6 +141,7 @@ function toParams(t: TorrentRecord) {
     seed_exempt: t.seedExempt ? 1 : 0,
     download_limit: t.downloadLimit,
     upload_limit: t.uploadLimit,
+    unpack: t.unpack ? 1 : 0,
   };
 }
 
@@ -168,6 +173,7 @@ const COLUMNS = [
   'seed_exempt',
   'download_limit',
   'upload_limit',
+  'unpack',
 ] as const;
 
 /** CRUD for the `torrents` table. */

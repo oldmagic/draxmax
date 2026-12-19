@@ -73,6 +73,24 @@ export function wireNotifications(events: CoreEvents, n: NotificationService): (
         dedupeKey: `torrent-error:${t.id}`,
       }),
     ),
+    events.on('unpack:done', (u) =>
+      n.add({
+        category: 'download',
+        level: 'success',
+        title: `Unpacked: ${u.name}`,
+        body: u.files === 1 ? '1 file' : `${u.files} files`,
+        link: '/downloads',
+      }),
+    ),
+    events.on('unpack:error', (u) =>
+      n.add({
+        category: 'download',
+        level: 'error',
+        title: `Could not unpack: ${u.name}`,
+        body: u.error,
+        link: '/downloads',
+      }),
+    ),
     events.on('torrent:seeded', (t, { removed }) =>
       n.add({
         category: 'download',

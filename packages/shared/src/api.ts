@@ -270,6 +270,8 @@ export const ruleSchema = z.object({
     .refine((p) => p === '' || isAbsolutePath(p), 'Must be an absolute path')
     .optional(),
   addPaused: z.boolean().default(false),
+  /** Unpack zip/rar files into their own folder once the download finishes. */
+  unpack: z.boolean().optional(),
   /** Missing-episode search for this rule (absent = `default`, the global setting). */
   missingMode: z.enum(['default', 'off', 'gaps', 'all']).optional(),
 });

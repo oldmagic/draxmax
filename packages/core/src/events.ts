@@ -15,6 +15,9 @@ export interface CoreEventMap {
   /** Reached a seeding limit: stopped, or removed from the list. */
   'torrent:seeded': [TorrentItem, { removed: boolean }];
   'torrent:error': [TorrentItem];
+  /** A finished torrent's zip/rar files were unpacked into their own folder. */
+  'unpack:done': [{ name: string; files: number }];
+  'unpack:error': [{ name: string; error: string }];
   /** The BitTorrent engine died (e.g. port in use). The host should report and restart. */
   'engine:fatal': [Error];
   /** A feed was refreshed or its articles changed (feed id, or null for many). */

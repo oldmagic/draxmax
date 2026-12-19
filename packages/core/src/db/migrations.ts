@@ -226,4 +226,17 @@ export const migrations: string[] = [
   ALTER TABLE torrents ADD COLUMN download_limit INTEGER NOT NULL DEFAULT -1;
   ALTER TABLE torrents ADD COLUMN upload_limit INTEGER NOT NULL DEFAULT -1;
   `,
+  `
+  ALTER TABLE rss_rules ADD COLUMN unpack INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE torrents ADD COLUMN unpack INTEGER NOT NULL DEFAULT 0;
+  -- Finished downloads waiting to be unpacked. Separate from the torrent, which may leave the
+  -- list (seeding limit) or DraxMax restart before its archives are done.
+  CREATE TABLE unpack_jobs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT NOT NULL,
+    folder      TEXT NOT NULL,
+    files       TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+  );
+  `,
 ];

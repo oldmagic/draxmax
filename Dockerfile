@@ -37,8 +37,11 @@ FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05
 # runs `node`, so drop the bundled package managers (npm/npx, corepack, yarn) and their
 # vendored dependencies (e.g. npm's tar): code nothing here uses, gone from the container's
 # filesystem. (They stay in the base layer, so the image download is not smaller.)
-RUN apt-get update \
+# unrar (non-free) and unzip unpack finished downloads for RSS rules with "Unpack" on.
+RUN sed -i 's/^Components: main$/Components: main non-free/' /etc/apt/sources.list.d/debian.sources \
+ && apt-get update \
  && apt-get -y upgrade --no-install-recommends \
+ && apt-get -y install --no-install-recommends unrar unzip \
  && rm -rf /var/lib/apt/lists/* \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-v* \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \

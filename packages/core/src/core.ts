@@ -23,6 +23,7 @@ import { fileKeyCipher } from './settings/secret-cipher.ts';
 import { SettingsStore, type SecretCipher } from './settings/settings.ts';
 import type { TorrentEngine } from './torrent/engine.ts';
 import { TorrentManager } from './torrent/manager.ts';
+import { UnpackService } from './unpack/unpack-service.ts';
 import { WebTorrentEngine } from './torrent/webtorrent-engine.ts';
 
 export interface CoreOptions {
@@ -134,6 +135,9 @@ export function createCore(opts: CoreOptions): Core {
     events,
     settings: () => settings.get(),
   });
+  // Before the torrents start, so no finished download is missed.
+  const unpack = new UnpackService({ db, events, settings: () => settings.get() });
+  unpack.start();
   torrents.init();
 
   const sites = new SiteService({
@@ -363,6 +367,7 @@ export function createCore(opts: CoreOptions): Core {
       stats.stop();
       watch.stop();
       xdcc.stop();
+      await unpack.stop();
       await torrents.shutdown();
       db.close();
     },

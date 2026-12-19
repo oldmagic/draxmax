@@ -429,6 +429,7 @@ export class MissingService {
           tags: rule.tags,
           savePath: rule.savePath,
           paused: rule.addPaused,
+          unpack: rule.unpack,
         })
       ).id;
       status = 'added';
