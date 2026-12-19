@@ -46,6 +46,7 @@ function AddTorrentForm({ initialText, onDone }: { initialText: string; onDone()
   const [paused, setPaused] = useState(false);
   const [sequential, setSequential] = useState(false);
   const [unpack, setUnpack] = useState(false);
+  const [deleteArchives, setDeleteArchives] = useState(false);
   const [savePath, setSavePath] = useState('');
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: api.categories });
   const { defaultPath } = useSavePlaces();
@@ -63,6 +64,7 @@ function AddTorrentForm({ initialText, onDone }: { initialText: string; onDone()
     paused,
     sequential,
     unpack,
+    deleteArchives: unpack && deleteArchives,
   };
 
   const links = text
@@ -282,6 +284,20 @@ function AddTorrentForm({ initialText, onDone }: { initialText: string; onDone()
                 <div className="text-xs text-muted">Unpacks file(s) to original folder</div>
               </div>
               <Switch label="Unpack" checked={unpack} onChange={setUnpack} />
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm sm:col-span-2">
+              <div>
+                Delete archives after unpacking
+                <div className="text-xs text-muted">
+                  Deletes the zip/rar file(s) once they are unpacked and seeding is done
+                </div>
+              </div>
+              <Switch
+                label="Delete archives after unpacking"
+                checked={unpack && deleteArchives}
+                disabled={!unpack}
+                onChange={setDeleteArchives}
+              />
             </div>
           </div>
         )}

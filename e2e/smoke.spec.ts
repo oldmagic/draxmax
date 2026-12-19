@@ -47,10 +47,15 @@ test('add, pause, resume and remove a magnet; navigate every page', async ({ pag
   await dialog.getByRole('button', { name: 'Options' }).click();
   await dialog.getByRole('combobox', { name: 'Category' }).fill('E2E');
   await expect(dialog.getByText('Unpacks file(s) to original folder')).toBeVisible();
-  await dialog.getByRole('switch', { name: 'Unpack' }).click();
+  const deleteArchives = dialog.getByRole('switch', { name: 'Delete archives after unpacking' });
+  await expect(deleteArchives).toBeDisabled();
+  await dialog.getByRole('switch', { name: 'Unpack', exact: true }).click();
+  await deleteArchives.click();
   await dialog.getByRole('button', { name: 'Add torrent' }).click();
   await expect(dialog).toBeHidden();
-  expect(await (await request.get('/api/torrents')).json()).toMatchObject([{ unpack: true }]);
+  expect(await (await request.get('/api/torrents')).json()).toMatchObject([
+    { unpack: true, deleteArchives: true },
+  ]);
 
   const row = torrentRow(page);
   await expect(row).toBeVisible();
@@ -215,14 +220,15 @@ test('RSS rule editor validates and saves rules', async ({ page }) => {
   await expect(page.getByText(/Invalid regular expression/).first()).toBeVisible();
   await page.getByRole('textbox', { name: /Must contain/ }).fill('^Show\\.Name');
   await expect(page.getByText('Unpacks file(s) to original folder')).toBeVisible();
-  await page.getByRole('switch', { name: 'Unpack' }).click();
+  await page.getByRole('switch', { name: 'Unpack', exact: true }).click();
+  await page.getByRole('switch', { name: 'Delete archives after unpacking' }).click();
   await page.getByRole('button', { name: 'Create rule' }).click();
   await expect(
     page.getByRole('list', { name: 'Download rules' }).getByText('E2E rule'),
   ).toBeVisible();
   // The editor now shows the saved rule, not a blank form.
   await expect(page.getByRole('textbox', { name: 'Rule name' })).toHaveValue('E2E rule');
-  await expect(page.getByRole('switch', { name: 'Unpack' })).toHaveAttribute(
+  await expect(page.getByRole('switch', { name: 'Unpack', exact: true })).toHaveAttribute(
     'aria-checked',
     'true',
   );

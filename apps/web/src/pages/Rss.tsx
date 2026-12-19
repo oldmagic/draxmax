@@ -573,6 +573,7 @@ const EMPTY_RULE: RuleInput = {
   savePath: '',
   addPaused: false,
   unpack: false,
+  deleteArchives: false,
 };
 
 function toInput(r: RuleDTO): RuleInput {
@@ -592,6 +593,7 @@ function toInput(r: RuleDTO): RuleInput {
     savePath: r.savePath ?? '',
     addPaused: r.addPaused,
     unpack: r.unpack ?? false,
+    deleteArchives: r.deleteArchives ?? false,
     missingMode: r.missingMode ?? 'default',
   };
 }
@@ -1013,11 +1015,13 @@ function ToggleRow({
   label,
   hint,
   checked,
+  disabled,
   onChange,
 }: {
   label: string;
   hint?: string;
   checked: boolean;
+  disabled?: boolean;
   onChange(v: boolean): void;
 }) {
   return (
@@ -1026,7 +1030,7 @@ function ToggleRow({
         <div className="text-sm">{label}</div>
         {hint && <div className="text-xs text-muted">{hint}</div>}
       </div>
-      <Switch label={label} checked={checked} onChange={onChange} />
+      <Switch label={label} checked={checked} disabled={disabled} onChange={onChange} />
     </div>
   );
 }
@@ -1296,7 +1300,14 @@ function RuleEditor({
           label="Unpack"
           hint="Unpacks file(s) to original folder"
           checked={r.unpack ?? false}
-          onChange={(v) => set({ unpack: v })}
+          onChange={(v) => set(v ? { unpack: true } : { unpack: false, deleteArchives: false })}
+        />
+        <ToggleRow
+          label="Delete archives after unpacking"
+          hint="Deletes the zip/rar file(s) once they are unpacked and seeding is done"
+          checked={r.deleteArchives ?? false}
+          disabled={!r.unpack}
+          onChange={(v) => set({ deleteArchives: v })}
         />
         <Field
           label="Missing episodes"

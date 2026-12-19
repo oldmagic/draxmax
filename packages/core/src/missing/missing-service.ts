@@ -430,6 +430,7 @@ export class MissingService {
           savePath: rule.savePath,
           paused: rule.addPaused,
           unpack: rule.unpack,
+          deleteArchives: rule.deleteArchives,
         })
       ).id;
       status = 'added';

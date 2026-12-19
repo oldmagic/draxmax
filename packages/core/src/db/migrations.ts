@@ -239,4 +239,11 @@ export const migrations: string[] = [
     created_at  TEXT NOT NULL
   );
   `,
+  `
+  ALTER TABLE rss_rules ADD COLUMN delete_archives INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE torrents ADD COLUMN delete_archives INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE unpack_jobs ADD COLUMN delete_archives INTEGER NOT NULL DEFAULT 0;
+  -- Set once unpacked: the archive files (JSON paths) to delete when nothing seeds them.
+  ALTER TABLE unpack_jobs ADD COLUMN to_delete TEXT;
+  `,
 ];

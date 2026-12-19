@@ -59,6 +59,8 @@ export interface AddOptions {
   sequential?: boolean | undefined;
   /** Unpack its zip/rar files when it finishes. */
   unpack?: boolean | undefined;
+  /** With `unpack`: delete those files once unpacked and no longer seeded. */
+  deleteArchives?: boolean | undefined;
 }
 
 export interface TorrentPatch {
@@ -273,6 +275,21 @@ export class TorrentManager {
     this.deps.events.emit('torrent:removed', id);
     this.normalizeQueue();
     this.schedule();
+  }
+
+  /**
+   * Whether a torrent in the list still needs this file (absolute path). One that was stopped
+   * by its seeding limit doesn't. Compares the end of the path only, so that a torrent being
+   * moved to another folder counts too.
+   */
+  needsFile(path: string): boolean {
+    const p = path.replaceAll('\\', '/');
+    for (const entry of this.entries.values()) {
+      const { record } = entry;
+      if (record.completedAt && record.paused && this.seedLimitReached(entry)) continue;
+      if (record.files.some((f) => p.endsWith(`/${f.path.replaceAll('\\', '/')}`))) return true;
+    }
+    return false;
   }
 
   /** Sets per-file priorities by index (0 = skip). Requires metadata. */
@@ -514,6 +531,7 @@ export class TorrentManager {
       tags: normalizeTags(opts.tags ?? []),
       sequential: opts.sequential ?? false,
       unpack: opts.unpack ?? false,
+      deleteArchives: opts.deleteArchives ?? false,
       priority: lastPos + 1,
       filePriorities: [],
       files: [],
@@ -956,6 +974,7 @@ export class TorrentManager {
     if (record.error) item.error = record.error;
     if (record.private) item.private = true;
     if (record.unpack) item.unpack = true;
+    if (record.deleteArchives) item.deleteArchives = true;
     return item;
   }
 

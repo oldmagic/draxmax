@@ -38,6 +38,8 @@ const addCommon = {
   sequential: z.boolean().optional(),
   /** Unpack zip/rar files into their own folder once the download finishes. */
   unpack: z.boolean().optional(),
+  /** With `unpack`: delete the zip/rar files once unpacked and no longer seeded. */
+  deleteArchives: z.boolean().optional(),
 };
 
 export const addMagnetSchema = z.object({
@@ -274,6 +276,8 @@ export const ruleSchema = z.object({
   addPaused: z.boolean().default(false),
   /** Unpack zip/rar files into their own folder once the download finishes. */
   unpack: z.boolean().optional(),
+  /** With `unpack`: delete the zip/rar files once unpacked and no longer seeded. */
+  deleteArchives: z.boolean().optional(),
   /** Missing-episode search for this rule (absent = `default`, the global setting). */
   missingMode: z.enum(['default', 'off', 'gaps', 'all']).optional(),
 });

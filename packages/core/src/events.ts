@@ -17,6 +17,8 @@ export interface CoreEventMap {
   'torrent:error': [TorrentItem];
   /** A finished torrent's zip/rar files were unpacked into their own folder. */
   'unpack:done': [{ name: string; files: number }];
+  /** Its zip/rar files were deleted afterwards, or (`kept`) why they weren't. */
+  'unpack:cleaned': [{ name: string; files: number; kept: string | null }];
   'unpack:error': [{ name: string; error: string }];
   /** The BitTorrent engine died (e.g. port in use). The host should report and restart. */
   'engine:fatal': [Error];

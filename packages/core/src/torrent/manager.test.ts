@@ -483,8 +483,12 @@ describe('TorrentManager: seeding limits', () => {
     await vi.advanceTimersByTimeAsync(70_000);
     expect(core.torrents.get(id).status).toBe('paused');
     expect(onSeeded.mock.calls[0]![1]).toEqual({ removed: false });
+    // Archives may be deleted now (see UnpackService), but not once it seeds again.
+    expect(core.torrents.needsFile('/any/folder/A/a')).toBe(false);
 
     core.torrents.resume(id);
+    expect(core.torrents.needsFile('/any/folder/A/a')).toBe(true);
+    expect(core.torrents.needsFile('/any/folder/B/a')).toBe(false);
     await vi.advanceTimersByTimeAsync(10);
     const again = engine.running[0]!;
     again.giveMetadata('A', [{ path: 'A/a', size: 1000 }]);

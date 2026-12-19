@@ -135,10 +135,16 @@ export function createCore(opts: CoreOptions): Core {
     events,
     settings: () => settings.get(),
   });
-  // Before the torrents start, so no finished download is missed.
-  const unpack = new UnpackService({ db, events, settings: () => settings.get() });
-  unpack.start();
   torrents.init();
+  // After the list is restored (it decides which archives are still seeded). Nothing is
+  // missed: torrents only finish on a later tick.
+  const unpack = new UnpackService({
+    db,
+    events,
+    settings: () => settings.get(),
+    needsFile: (path) => torrents.needsFile(path),
+  });
+  unpack.start();
 
   const sites = new SiteService({
     db,

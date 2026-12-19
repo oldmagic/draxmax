@@ -42,6 +42,8 @@ export interface TorrentItem {
   private?: boolean;
   /** Its zip/rar files are unpacked when it finishes (chosen when adding it, or by its RSS rule). */
   unpack?: boolean;
+  /** With `unpack`: delete the zip/rar files once unpacked and no longer seeded. */
+  deleteArchives?: boolean;
 }
 
 export interface Tracker {
@@ -105,6 +107,8 @@ export interface DownloadRule {
   addPaused: boolean;
   /** Unpack zip/rar files into their own folder once the download finishes. */
   unpack?: boolean;
+  /** With `unpack`: delete the zip/rar files once unpacked and no longer seeded. */
+  deleteArchives?: boolean;
   /**
    * Missing-episode search for this rule: follow the global setting, never search, fill
    * gaps after the first episode owned, or fetch the whole season from episode 1.

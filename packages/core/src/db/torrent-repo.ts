@@ -46,6 +46,8 @@ export interface TorrentRecord {
   uploadLimit: number;
   /** Unpack its zip/rar files when it finishes. */
   unpack: boolean;
+  /** Delete those zip/rar files once unpacked and no longer seeded. */
+  deleteArchives: boolean;
 }
 
 interface Row {
@@ -77,6 +79,7 @@ interface Row {
   download_limit: number;
   upload_limit: number;
   unpack: number;
+  delete_archives: number;
 }
 
 function fromRow(r: Row): TorrentRecord {
@@ -109,6 +112,7 @@ function fromRow(r: Row): TorrentRecord {
     downloadLimit: r.download_limit,
     uploadLimit: r.upload_limit,
     unpack: r.unpack === 1,
+    deleteArchives: r.delete_archives === 1,
   };
 }
 
@@ -142,6 +146,7 @@ function toParams(t: TorrentRecord) {
     download_limit: t.downloadLimit,
     upload_limit: t.uploadLimit,
     unpack: t.unpack ? 1 : 0,
+    delete_archives: t.deleteArchives ? 1 : 0,
   };
 }
 
@@ -174,6 +179,7 @@ const COLUMNS = [
   'download_limit',
   'upload_limit',
   'unpack',
+  'delete_archives',
 ] as const;
 
 /** CRUD for the `torrents` table. */

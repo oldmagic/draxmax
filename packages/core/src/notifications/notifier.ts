@@ -82,6 +82,15 @@ export function wireNotifications(events: CoreEvents, n: NotificationService): (
         link: '/downloads',
       }),
     ),
+    events.on('unpack:cleaned', (u) =>
+      n.add({
+        category: 'download',
+        level: u.kept ? 'warning' : 'info',
+        title: u.kept ? `Archives kept: ${u.name}` : `Archives deleted: ${u.name}`,
+        body: u.kept ?? (u.files === 1 ? '1 file' : `${u.files} files`),
+        link: '/downloads',
+      }),
+    ),
     events.on('unpack:error', (u) =>
       n.add({
         category: 'download',

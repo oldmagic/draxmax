@@ -18,7 +18,7 @@ import { openDatabase, type Database } from '../db/database.ts';
 import { CoreEvents } from '../events.ts';
 import type { Settings } from '../settings/settings.ts';
 import { FakeEngine, makeTorrentFile } from '../testing/index.ts';
-import { findArchives, UnpackService, type UnpackDeps } from './unpack-service.ts';
+import { archiveFiles, findArchives, UnpackService, type UnpackDeps } from './unpack-service.ts';
 
 /** An uncompressed zip. `mode` is the Unix file mode (0o120777 makes a symlink). */
 function makeZip(files: { name: string; data: string; mode?: number }[]): Buffer {
@@ -75,6 +75,29 @@ describe('findArchives', () => {
   });
 });
 
+describe('archiveFiles', () => {
+  it('lists exactly the volumes of one set', () => {
+    const files = [
+      'a/x.rar',
+      'a/x.r00',
+      'a/X.R99',
+      'a/x.s00',
+      'a/x.sfv',
+      'a/x.mkv',
+      'a/x2.rar',
+      'a/x.zip',
+      'b/x.r00',
+      'a/y.part1.rar',
+      'a/y.part02.rar',
+      'a/y.rar',
+      'a/y.extra.part1.rar',
+    ];
+    expect(archiveFiles('a/x.rar', files)).toEqual(['a/x.rar', 'a/x.r00', 'a/X.R99', 'a/x.s00']);
+    expect(archiveFiles('a/y.part1.rar', files)).toEqual(['a/y.part1.rar', 'a/y.part02.rar']);
+    expect(archiveFiles('a/x.zip', files)).toEqual(['a/x.zip']);
+  });
+});
+
 describe.skipIf(process.platform === 'win32')('UnpackService', () => {
   let dir: string;
   let save: string;
@@ -83,6 +106,9 @@ describe.skipIf(process.platform === 'win32')('UnpackService', () => {
   const services: UnpackService[] = [];
   const done = vi.fn();
   const failed = vi.fn();
+  const cleaned = vi.fn();
+  /** Files a torrent in the list still needs. */
+  let needed: (path: string) => boolean;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'draxmax-unpack-'));
@@ -92,6 +118,9 @@ describe.skipIf(process.platform === 'win32')('UnpackService', () => {
     events = new CoreEvents();
     done.mockReset();
     failed.mockReset();
+    cleaned.mockReset();
+    needed = () => false;
+    events.on('unpack:cleaned', cleaned);
     events.on('unpack:done', done);
     events.on('unpack:error', failed);
   });
@@ -106,17 +135,19 @@ describe.skipIf(process.platform === 'win32')('UnpackService', () => {
       db,
       events,
       settings: () => settings as Settings,
+      needsFile: (p) => needed(p),
       ...(tools ? { tools } : {}),
     });
     services.push(s);
     s.start();
     return s;
   }
-  function finish(paths: string[], unpack = true) {
+  function finish(paths: string[], unpack = true, deleteArchives = false) {
     events.emit('torrent:done', {
       name: 'Rel',
       savePath: save,
       unpack,
+      deleteArchives,
       files: paths.map((path) => ({ path, selected: true })),
     } as TorrentItem);
   }
@@ -225,6 +256,84 @@ describe.skipIf(process.platform === 'win32')('UnpackService', () => {
     expect(readdirSync(join(save, 'Rel'))).toEqual(['r.rar']);
   });
 
+  it('deletes all volumes after unpacking, only when asked, and nothing else', async () => {
+    const tool = fakeTool('for a; do last=$a; done; echo hi > "$last/ep.mkv"');
+    const files = ['r.rar', 'r.r00', 'r.r01', 'r.sfv', 'r.nfo', 'other.r00'];
+    for (const f of files) writeFileSync(join(save, 'Rel', f), 'x');
+    start({ rar: [tool] });
+    finish(
+      files.slice(0, 5).map((f) => `Rel/${f}`),
+      true,
+      true,
+    );
+    await vi.waitFor(() =>
+      expect(cleaned).toHaveBeenCalledWith({ name: 'Rel', files: 3, kept: null }),
+    );
+    expect(readdirSync(join(save, 'Rel')).sort()).toEqual([
+      'ep.mkv',
+      'other.r00',
+      'r.nfo',
+      'r.sfv',
+    ]);
+    expect(db.prepare('SELECT * FROM unpack_jobs').all()).toEqual([]);
+  });
+
+  it('waits with deleting until the torrent is done seeding, also across a restart', async () => {
+    const zip = join(save, 'Rel', 'a.zip');
+    writeFileSync(zip, makeZip([{ name: 'a.txt', data: 'x' }]));
+    needed = (p) => p === zip;
+    const first = start();
+    finish(['Rel/a.zip'], true, true);
+    await settled();
+    events.emit('torrent:removed', 'another torrent');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(existsSync(zip)).toBe(true);
+    await first.stop();
+    start();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(existsSync(zip)).toBe(true);
+    needed = () => false;
+    events.emit('torrent:removed', 'this one');
+    await vi.waitFor(() => expect(cleaned).toHaveBeenCalledTimes(1));
+    expect(existsSync(zip)).toBe(false);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the archives when anything failed or was left out', async () => {
+    const put = (d: string, files: Parameters<typeof makeZip>[0]) => {
+      mkdirSync(join(save, d));
+      writeFileSync(join(save, d, 'a.zip'), makeZip(files));
+    };
+    put('taken', [{ name: 'a.txt', data: 'new' }]);
+    writeFileSync(join(save, 'taken', 'a.txt'), 'old');
+    put('link', [
+      { name: 'b.txt', data: 'b' },
+      { name: 'l', data: 'b.txt', mode: 0o120777 },
+    ]);
+    put('ok', [{ name: 'c.txt', data: 'c' }]);
+    writeFileSync(join(save, 'ok', 'broken.zip'), 'not a zip');
+    start();
+    for (const files of [['taken/a.zip'], ['link/a.zip'], ['ok/a.zip', 'ok/broken.zip']])
+      finish(files, true, true);
+    await vi.waitFor(() => expect(done.mock.calls.length + failed.mock.calls.length).toBe(3));
+    await new Promise((r) => setTimeout(r, 50));
+    for (const d of ['taken', 'link', 'ok']) expect(existsSync(join(save, d, 'a.zip'))).toBe(true);
+    expect(readFileSync(join(save, 'taken', 'a.txt'), 'utf8')).toBe('old');
+    expect(cleaned.mock.calls.map((c) => c[0].kept)).toEqual([
+      expect.stringMatching(/a\.txt/),
+      expect.stringMatching(/: l/),
+    ]);
+  });
+
+  it('deletes when the content was already unpacked before', async () => {
+    writeFileSync(join(save, 'Rel', 'a.zip'), makeZip([{ name: 'a.txt', data: 'same' }]));
+    writeFileSync(join(save, 'Rel', 'a.txt'), 'same');
+    start();
+    finish(['Rel/a.zip'], true, true);
+    await vi.waitFor(() => expect(cleaned).toHaveBeenCalled());
+    expect(readdirSync(join(save, 'Rel'))).toEqual(['a.txt']);
+  });
+
   it('starts an interrupted job over after a restart', async () => {
     writeFileSync(join(save, 'Rel', 'r.rar'), 'x');
     const first = start({ rar: [fakeTool('exec sleep 30')] });
@@ -273,9 +382,10 @@ it('a rule with Unpack on unpacks what it downloads, also after a restart', asyn
       tags: [],
       addPaused: false,
       unpack: true,
+      deleteArchives: true,
     });
-    expect(core.rss.exportConfig().rules[0]).toMatchObject({ unpack: true });
-    expect(core.torrents.list()).toMatchObject([{ unpack: true }]);
+    expect(core.rss.exportConfig().rules[0]).toMatchObject({ unpack: true, deleteArchives: true });
+    expect(core.torrents.list()).toMatchObject([{ unpack: true, deleteArchives: true }]);
     await core.shutdown();
 
     const engine = new FakeEngine();
@@ -290,9 +400,19 @@ it('a rule with Unpack on unpacks what it downloads, also after a restart', asyn
     engine.added[0]!.complete();
     await vi.waitFor(() => expect(unpacked).toHaveBeenCalled(), 5000);
     expect(readFileSync(join(save, 'Show', 'ep.mkv'), 'utf8')).toBe('v');
-    expect(core.notifications.list().items[0]).toMatchObject({
-      title: expect.stringMatching(/^Unpacked: /),
-    });
+    const titles = () => core.notifications.list().items.map((i) => i.title.split(':')[0]);
+    expect(titles()).toContain('Unpacked');
+    // Still in the list and seeding: the archive stays until it is stopped by its limit.
+    const zip = join(save, 'Show', 'a.zip');
+    await new Promise((r) => setTimeout(r, 100));
+    expect(core.torrents.needsFile(zip)).toBe(true);
+    const { id } = core.torrents.list()[0]!;
+    await core.torrents.pause(id);
+    expect(core.torrents.needsFile(zip)).toBe(true);
+    expect(existsSync(zip)).toBe(true);
+    await core.torrents.remove(id, false);
+    await vi.waitFor(() => expect(titles()).toContain('Archives deleted'));
+    expect(readdirSync(join(save, 'Show'))).toEqual(['ep.mkv']);
   } finally {
     await core.shutdown();
     rmSync(dir, { recursive: true, force: true });
