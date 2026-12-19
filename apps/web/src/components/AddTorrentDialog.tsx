@@ -45,6 +45,7 @@ function AddTorrentForm({ initialText, onDone }: { initialText: string; onDone()
   const [tags, setTags] = useState('');
   const [paused, setPaused] = useState(false);
   const [sequential, setSequential] = useState(false);
+  const [unpack, setUnpack] = useState(false);
   const [savePath, setSavePath] = useState('');
   const { data: categories = [] } = useQuery({ queryKey: ['categories'], queryFn: api.categories });
   const { defaultPath } = useSavePlaces();
@@ -61,6 +62,7 @@ function AddTorrentForm({ initialText, onDone }: { initialText: string; onDone()
       .filter(Boolean),
     paused,
     sequential,
+    unpack,
   };
 
   const links = text
@@ -273,6 +275,13 @@ function AddTorrentForm({ initialText, onDone }: { initialText: string; onDone()
             <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm">
               Sequential download
               <Switch label="Sequential download" checked={sequential} onChange={setSequential} />
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm sm:col-span-2">
+              <div>
+                Unpack
+                <div className="text-xs text-muted">Unpacks file(s) to original folder</div>
+              </div>
+              <Switch label="Unpack" checked={unpack} onChange={setUnpack} />
             </div>
           </div>
         )}

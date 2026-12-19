@@ -36,6 +36,8 @@ const addCommon = {
   category: z.string().trim().max(100).optional(),
   tags: z.array(z.string().trim().min(1).max(64)).max(50).optional(),
   sequential: z.boolean().optional(),
+  /** Unpack zip/rar files into their own folder once the download finishes. */
+  unpack: z.boolean().optional(),
 };
 
 export const addMagnetSchema = z.object({

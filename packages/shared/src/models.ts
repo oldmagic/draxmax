@@ -40,7 +40,7 @@ export interface TorrentItem {
   error?: string;
   /** Private torrent (BEP 27): no DHT/PEX, and public trackers are never added. */
   private?: boolean;
-  /** Its zip/rar files are unpacked when it finishes (set by the RSS rule that added it). */
+  /** Its zip/rar files are unpacked when it finishes (chosen when adding it, or by its RSS rule). */
   unpack?: boolean;
 }
 

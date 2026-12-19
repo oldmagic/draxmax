@@ -31,7 +31,7 @@ test('first-run wizard walks through four steps and is not shown again', async (
   await expect(page.getByText('Welcome to DraxMax')).toBeHidden();
 });
 
-test('add, pause, resume and remove a magnet; navigate every page', async ({ page }) => {
+test('add, pause, resume and remove a magnet; navigate every page', async ({ page, request }) => {
   await page.goto('/');
   await expect(page).toHaveURL(/\/downloads$/);
   await expect(page.getByText('Connected')).toBeVisible();
@@ -46,8 +46,11 @@ test('add, pause, resume and remove a magnet; navigate every page', async ({ pag
   await dialog.getByRole('textbox').first().fill(MAGNET);
   await dialog.getByRole('button', { name: 'Options' }).click();
   await dialog.getByRole('combobox', { name: 'Category' }).fill('E2E');
+  await expect(dialog.getByText('Unpacks file(s) to original folder')).toBeVisible();
+  await dialog.getByRole('switch', { name: 'Unpack' }).click();
   await dialog.getByRole('button', { name: 'Add torrent' }).click();
   await expect(dialog).toBeHidden();
+  expect(await (await request.get('/api/torrents')).json()).toMatchObject([{ unpack: true }]);
 
   const row = torrentRow(page);
   await expect(row).toBeVisible();
