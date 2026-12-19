@@ -1,6 +1,6 @@
 {
   "name": "@draxmax/server",
-  "version": "0.1.30",
+  "version": "0.1.31",
   "private": true,
   "type": "module",
   "exports": {
@@ -15,11 +15,11 @@
   "dependencies": {
     "@draxmax/core": "workspace:*",
     "@draxmax/shared": "workspace:*",
-    "@fastify/cookie": "^11.1.5",
+    "@fastify/cookie": "^11.1.6",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.8",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.10",
     "magnet-uri": "^7.0.10",
     "parse-torrent": "^11.0.24",
     "rss-parser": "^3.13.0",
@@ -28,6 +28,6 @@
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   }
 }

@@ -34,6 +34,9 @@ overrides:
   # cross-spawn 7.0.x: command injection on Windows when spawning .bat files (GHSA-ghv9-86vm-4v8m).
   # Reached via nat-api > default-gateway > execa; 7.1.x keeps the 7.0 API.
   cross-spawn@>=7.0.0 <7.1.0: ^7.1.2
+  # ws <8.23.4 has four denial-of-service advisories (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr,
+  # GHSA-8862-65x6-997w, GHSA-25qv-j4h4-x525). Only transitive here (@fastify/websocket, WebTorrent).
+  ws@>=8.0.0 <8.23.4: ^8.23.4
   # tar <8 has open advisories, but electron-builder and node-gyp (build time only, not in the
   # server or Docker image) still need tar 7's stream API, which tar 8 removed. Revisit when
   # they move to tar 8.
