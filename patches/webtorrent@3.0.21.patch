@@ -72,8 +72,56 @@ index 212f038d9ef74198ff063841351e6d141423ffe6..8823c40f39008f84ba9f8ab87ff2909f
  Peer.createWebRTCPeer = (conn, swarm, throttleGroups, source = null) => {
    const peer = new Peer(conn.id, 'webrtc', 0)
    peer.conn = conn
+diff --git a/lib/rarity-map.js b/lib/rarity-map.js
+index eb71ec6901d20390254c8418ae3dd04ac1c3f625..95a897ca750f184c4208883b7fe6d14fd9fae6b2 100644
+--- a/lib/rarity-map.js
++++ b/lib/rarity-map.js
+@@ -57,6 +57,43 @@ export default class RarityMap {
+     }
+   }
+ 
++  /**
++   * Like calling `getRarestPiece` repeatedly without returning a piece twice, but the filter runs
++   * over the piece list only once instead of once per pick.
++   *
++   * @param {function} pieceFilterFunc
++   * @return {function} returns the index of the next rarest piece, or -1
++   */
++  rarestFirst (pieceFilterFunc) {
++    const candidates = []
++    for (let i = 0; i < this._numPieces; ++i) {
++      if (pieceFilterFunc(i)) candidates.push(i)
++    }
++
++    return () => {
++      let min = Infinity
++      let ties = 0
++      for (const index of candidates) {
++        const availability = this._pieces[index]
++        if (availability < min) {
++          min = availability
++          ties = 1
++        } else if (availability === min) {
++          ties++
++        }
++      }
++      if (!ties) return -1
++
++      // if there are multiple pieces with the same availability, choose one randomly
++      let nth = Math.random() * ties | 0
++      const at = candidates.findIndex(index => this._pieces[index] === min && nth-- === 0)
++      const piece = candidates[at]
++      candidates[at] = candidates[candidates.length - 1]
++      candidates.pop()
++      return piece
++    }
++  }
++
+   destroy () {
+     this._torrent.removeListener('wire', this._onWire)
+     this._torrent.wires.forEach(wire => {
 diff --git a/lib/torrent.js b/lib/torrent.js
-index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c369f6f2e9 100644
+index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..a8d0a3d20c3c20a0d59b0c320940ab4924bb7ec6 100644
 --- a/lib/torrent.js
 +++ b/lib/torrent.js
 @@ -34,6 +34,7 @@ import RarityMap from './rarity-map.js'
@@ -84,7 +132,17 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
  
  // The following JSDoc comments are global types that can be used across the project
  
-@@ -142,6 +143,12 @@ export default class Torrent extends EventEmitter {
+@@ -81,6 +82,9 @@ const SPEED_THRESHOLD = 3 * Piece.BLOCK_LENGTH
+ const PIPELINE_MIN_DURATION = 0.5
+ const PIPELINE_MAX_DURATION = 1
+ 
++// Longest time (ms) to spend on updating peers before letting other work run
++const WIRE_UPDATE_BUDGET = 10
++
+ const RECHOKE_INTERVAL = 10_000 // 10 seconds
+ const RECHOKE_OPTIMISTIC_DURATION = 2 // 30 seconds
+ 
+@@ -142,6 +146,12 @@ export default class Torrent extends EventEmitter {
  
      this.strategy = opts.strategy || 'sequential'
  
@@ -97,7 +155,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
      this.maxWebConns = opts.maxWebConns || 4
  
      this._rechokeNumSlots = (opts.uploads === false || opts.uploads === 0)
-@@ -692,8 +699,12 @@ export default class Torrent extends EventEmitter {
+@@ -692,8 +702,12 @@ export default class Torrent extends EventEmitter {
     */
    getFileModtimes (cb) {
      const ret = []
@@ -111,7 +169,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
        fs.stat(filePath, (err, stat) => {
          if (err && err.code !== 'ENOENT') return cb(err)
          ret[index] = stat && stat.mtime.getTime()
-@@ -944,6 +955,16 @@ export default class Torrent extends EventEmitter {
+@@ -944,6 +958,16 @@ export default class Torrent extends EventEmitter {
      })
    }
  
@@ -128,16 +186,16 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
    destroy (opts, cb) {
      if (typeof opts === 'function') return this.destroy(null, opts)
  
-@@ -1430,7 +1451,7 @@ export default class Torrent extends EventEmitter {
+@@ -1430,7 +1454,7 @@ export default class Torrent extends EventEmitter {
  
      wire.on('have', () => {
        updateSeedStatus()
 -      this._update()
-+      this._updateWire(wire)
++      this._queueWireUpdate(wire)
        this._updateWireInterest(wire)
      })
  
-@@ -1485,6 +1506,8 @@ export default class Torrent extends EventEmitter {
+@@ -1485,6 +1509,8 @@ export default class Torrent extends EventEmitter {
          return wire.destroy()
        }
        if (this.pieces[index]) return
@@ -146,7 +204,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
        this.store.get(index, { offset, length }, cb)
      })
  
-@@ -1585,6 +1608,19 @@ export default class Torrent extends EventEmitter {
+@@ -1585,13 +1611,61 @@ export default class Torrent extends EventEmitter {
      }
    }
  
@@ -156,17 +214,59 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
 +   */
 +  _updateSoon () {
 +    if (this._updateTimer || this.destroyed) return
++    // Back off when passes are expensive, so that they never take more than about a fifth of the CPU
++    const delay = Math.max(100, 4 * (this._wirePassTime || 0))
 +    this._updateTimer = setTimeout(() => {
 +      this._updateTimer = null
++      // the previous pass is still being worked through
++      if (this._wireQueue?.size) return this._updateSoon()
++      this._wirePassTime = 0
 +      this._update()
-+    }, 100)
++    }, delay)
 +    this._updateTimer.unref?.()
 +  }
 +
    _updateWireWrapper () {
      if (this.destroyed) return
      // update wires in random order for better request distribution
-@@ -1600,9 +1636,10 @@ export default class Torrent extends EventEmitter {
+     const ite = randomIterate(this.wires)
+     let wire
+     while ((wire = ite())) {
++      this._queueWireUpdate(wire)
++    }
++  }
++
++  /**
++   * Update a peer's requests in the next event loop turn. However many blocks or errors a peer
++   * delivers at once, it is updated once. Done per block in microtasks, a burst would keep the
++   * event loop from serving anything else until every piece search had finished.
++   */
++  _queueWireUpdate (wire) {
++    if (this.destroyed) return
++    if (!this._wireQueue) this._wireQueue = new Set()
++    this._wireQueue.add(wire)
++    if (!this._wireImmediate) this._wireImmediate = setImmediate(() => this._drainWireQueue())
++  }
++
++  _drainWireQueue () {
++    this._wireImmediate = null
++    if (this.destroyed) return this._wireQueue.clear()
++    const start = performance.now()
++    let elapsed = 0
++    for (const wire of this._wireQueue) {
++      this._wireQueue.delete(wire)
+       this._updateWire(wire)
++      elapsed = performance.now() - start
++      if (elapsed >= WIRE_UPDATE_BUDGET) break
++    }
++    this._wirePassTime = (this._wirePassTime || 0) + elapsed
++    // let I/O run before continuing with the rest
++    if (this._wireQueue.size && !this._wireImmediate) {
++      this._wireImmediate = setImmediate(() => this._drainWireQueue())
+     }
+   }
+ 
+@@ -1600,9 +1674,10 @@ export default class Torrent extends EventEmitter {
     * @param {import('bittorrent-protocol').default} wire
     */
    _updateWire (wire) {
@@ -178,15 +278,30 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
  
      const isWebSeed = wire.type === 'webSeed'
  
-@@ -1652,8 +1689,55 @@ export default class Torrent extends EventEmitter {
+@@ -1628,9 +1703,13 @@ export default class Torrent extends EventEmitter {
+       return
+     }
+ 
+-    if (!wire.downloaded) return validateWire()
++    if (!wire.downloaded) {
++      validateWire()
++      wire._nothingToRequest = !wire.requests.length
++      return
++    }
+ 
+-    trySelectWire(false) || trySelectWire(true)
++    wire._nothingToRequest = !trySelectWire(false) && !trySelectWire(true)
+ 
+     function requestAllowedFastSet () {
+       if (wire.requests.length >= maxOutstandingRequests) return false
+@@ -1652,8 +1731,54 @@ export default class Torrent extends EventEmitter {
        return false
      }
  
 -    function genPieceFilterFunc (start, end, tried, rank) {
 -      return i => i >= start && i <= end && !(i in tried) && wire.peerPieces.get(i) && (!rank || rank(i))
-+    // Pieces worth asking for. Rarest-first rescans every piece per pick, so pieces that
-+    // can't be requested (already have / every block already requested) must be excluded
-+    // here; otherwise each of them costs a full rescan, which is quadratic in piece count.
++    // Pieces worth asking for. Pieces that can't be requested (already have / every
++    // block already requested) are excluded here, so that they never become candidates.
 +    function requestable (i, hotswap) {
 +      const piece = self.pieces[i]
 +      if (!piece || self.bitfield.get(i)) return false
@@ -195,8 +310,8 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
 +    }
 +
 +    // Near the end every missing block is already requested, and a hotswap only succeeds when a
-+    // clearly slower peer holds one (same conditions as _hotswap). Check that here: each piece
-+    // that can't be swapped would otherwise cost a full rescan.
++    // clearly slower peer holds one (same conditions as _hotswap). Check that here, so
++    // that pieces that can't be swapped never become candidates.
 +    function swappable (i) {
 +      const reserved = self._reservations[i]
 +      if (!reserved) return false
@@ -214,8 +329,8 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
 +      return slowWires.size > 0 && reserved.some(other => other && slowWires.has(other))
 +    }
 +
-+    function genPieceFilterFunc (start, end, tried, rank, hotswap) {
-+      return i => i >= start && i <= end && !(i in tried) && wire.peerPieces.get(i) && requestable(i, hotswap) && (!rank || rank(i))
++    function genPieceFilterFunc (start, end, rank, hotswap) {
++      return i => i >= start && i <= end && wire.peerPieces.get(i) && requestable(i, hotswap) && (!rank || rank(i))
 +    }
 +
 +    // Finish pieces already in progress before starting new ones. Rarest-first picks randomly
@@ -236,39 +351,75 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
      }
  
      // TODO: Do we need both validateWire and trySelectWire?
-@@ -1670,7 +1754,7 @@ export default class Torrent extends EventEmitter {
-           const len = end - start + 1
-           const tried = {}
-           let tries = 0
+@@ -1667,17 +1792,11 @@ export default class Torrent extends EventEmitter {
+         if (self.strategy === 'rarest') {
+           const start = next.from + next.offset
+           const end = next.to
+-          const len = end - start + 1
+-          const tried = {}
+-          let tries = 0
 -          const filter = genPieceFilterFunc(start, end, tried)
-+          const filter = genPieceFilterFunc(start, end, tried, null, false)
- 
-           while (tries < len) {
-             piece = self._rarityMap.getRarestPiece(filter)
-@@ -1743,7 +1827,12 @@ export default class Torrent extends EventEmitter {
-           const len = end - start + 1
-           const tried = {}
-           let tries = 0
--          const filter = genPieceFilterFunc(start, end, tried, rank)
-+          const filter = genPieceFilterFunc(start, end, tried, rank, hotswap)
+-
+-          while (tries < len) {
+-            piece = self._rarityMap.getRarestPiece(filter)
+-            if (piece < 0) break
++          const filter = genPieceFilterFunc(start, end, null, false)
 +
++          const nextRarest = self._rarityMap.rarestFirst(filter)
++          while ((piece = nextRarest()) >= 0) {
+             if (self._request(wire, piece, false)) return
+-            tried[piece] = true
+-            tries += 1
+           }
+         } else {
+           for (piece = next.to; piece >= next.from + next.offset; --piece) {
+@@ -1740,26 +1859,22 @@ export default class Torrent extends EventEmitter {
+         if (self.strategy === 'rarest') {
+           const start = next.from + next.offset
+           const end = next.to
+-          const len = end - start + 1
+-          const tried = {}
+-          let tries = 0
+-          const filter = genPieceFilterFunc(start, end, tried, rank)
++          const filter = genPieceFilterFunc(start, end, rank, hotswap)
+ 
+-          while (tries < len) {
+-            piece = self._rarityMap.getRarestPiece(filter)
+-            if (piece < 0) break
 +          if (!hotswap && requestStarted(filter)) {
 +            if (next.priority) shufflePriority(i)
 +            return true
 +          }
  
-           while (tries < len) {
-             piece = self._rarityMap.getRarestPiece(filter)
-@@ -2014,7 +2103,7 @@ export default class Torrent extends EventEmitter {
++          const nextRarest = self._rarityMap.rarestFirst(filter)
++          while ((piece = nextRarest()) >= 0) {
+             while (self._request(wire, piece, self._critical[piece] || hotswap) &&
+               wire.requests.length < maxOutstandingRequests) {
+               // body intentionally empty
+               // request all non-reserved blocks in this piece
+             }
+ 
+-            if (wire.requests.length < maxOutstandingRequests) {
+-              tried[piece] = true
+-              tries++
+-              continue
+-            }
++            if (wire.requests.length < maxOutstandingRequests) continue
+ 
+             if (next.priority) shufflePriority(i)
+             return true
+@@ -2014,7 +2129,9 @@ export default class Torrent extends EventEmitter {
      })
  
      function onUpdateTick () {
 -      queueMicrotask(() => { self._update() })
-+      queueMicrotask(() => { self._updateWire(wire); self._updateSoon() })
++      // A peer that had nothing to offer waits for the shared update instead of searching again
++      if (!wire._nothingToRequest) self._queueWireUpdate(wire)
++      self._updateSoon()
      }
  
      return true
-@@ -2126,6 +2215,9 @@ export default class Torrent extends EventEmitter {
+@@ -2126,6 +2243,9 @@ export default class Torrent extends EventEmitter {
      }
  
      const conn = peer.conn
@@ -278,7 +429,7 @@ index 771a87fa5004f5ff82e9b5c3d9d8b0d70e110dbf..6a4be481942bd4745e5365dc0cf518c3
  
      this._numPending += 1
      const donePending = once(() => { this._numPending -= 1 })
-@@ -2230,3 +2322,10 @@ function randomInt (high) {
+@@ -2230,3 +2350,10 @@ function randomInt (high) {
  }
  
  function noop () {}

@@ -23,7 +23,7 @@ patchedDependencies:
     hash: 74d0a468d871c281c241dc67f5de5a1c29990398a1d0e2cd5568547070310e59
     path: patches/bittorrent-tracker@11.2.3.patch
   webtorrent@3.0.21:
-    hash: a6a0621b956886703993251d6d9eb021486196a7064b00a3dd298bd0c487a121
+    hash: 458e2eb40138f74e7b363d09a55416c9755cebb1d65b0d35a282096975e86922
     path: patches/webtorrent@3.0.21.patch
 
 importers:
@@ -107,7 +107,7 @@ importers:
         version: 3.13.0
       webtorrent:
         specifier: ^3.0.21
-        version: 3.0.21(patch_hash=a6a0621b956886703993251d6d9eb021486196a7064b00a3dd298bd0c487a121)(bare-buffer@3.7.2)(bare-url@2.5.7)
+        version: 3.0.21(patch_hash=458e2eb40138f74e7b363d09a55416c9755cebb1d65b0d35a282096975e86922)(bare-buffer@3.7.2)(bare-url@2.5.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -156,7 +156,7 @@ importers:
         version: 3.13.0
       webtorrent:
         specifier: ^3.0.21
-        version: 3.0.21(patch_hash=a6a0621b956886703993251d6d9eb021486196a7064b00a3dd298bd0c487a121)(bare-buffer@3.7.2)(bare-url@2.5.7)
+        version: 3.0.21(patch_hash=458e2eb40138f74e7b363d09a55416c9755cebb1d65b0d35a282096975e86922)(bare-buffer@3.7.2)(bare-url@2.5.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -260,7 +260,7 @@ importers:
         version: 3.13.0
       webtorrent:
         specifier: ^3.0.21
-        version: 3.0.21(patch_hash=a6a0621b956886703993251d6d9eb021486196a7064b00a3dd298bd0c487a121)(bare-buffer@3.7.2)(bare-url@2.5.7)
+        version: 3.0.21(patch_hash=458e2eb40138f74e7b363d09a55416c9755cebb1d65b0d35a282096975e86922)(bare-buffer@3.7.2)(bare-url@2.5.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -7307,7 +7307,7 @@ snapshots:
     dependencies:
       node-datachannel: 0.32.3
 
-  webtorrent@3.0.21(patch_hash=a6a0621b956886703993251d6d9eb021486196a7064b00a3dd298bd0c487a121)(bare-buffer@3.7.2)(bare-url@2.5.7):
+  webtorrent@3.0.21(patch_hash=458e2eb40138f74e7b363d09a55416c9755cebb1d65b0d35a282096975e86922)(bare-buffer@3.7.2)(bare-url@2.5.7):
     dependencies:
       '@silentbot1/nat-api': 0.4.9(patch_hash=61eb9ec47dd550470d6811160204af2a8fc29a2cf5a3797d9ee0e5357dd8c348)
       '@thaunknown/simple-peer': 10.1.2
